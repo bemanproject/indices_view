@@ -24,15 +24,14 @@ TEST(IndicesView, EdgeCases) {
     auto empty = biv::indices(0);
     EXPECT_TRUE(empty.empty());
 
-    // The code below doesn't work on Clang versions older than 18.1.0.
-    // The root cause of the issue is described in https://github.com/llvm/llvm-project/issues/67551; it's a compiler
-    // bug and not a problem in our library code. The bug was fixed in LLVM in
-    // https://github.com/llvm/llvm-project/pull/67819, which is contained in all Clang versions starting from 18.1.0.
-    // This godbolt example (https://godbolt.org/z/fjbo87MbK) shows that the code compiles if Clang is v18.1.0, and
-    // doesn't compile on any Clang version older that. Until XCode ships with a Clang version that contains the fix,
-    // we cannot use this test in our MacOS builds. We can use this table
-    // (https://en.wikipedia.org/wiki/Xcode#Xcode_15.0_-_16.x_(since_visionOS_support)_2) to track the status of
-    // AppleClang versions and their corresponding Clang versions.
+    // libc++ versions older than 18.1 don't treat iota_view<I, I> as a sized_range when I is a small integer type
+    // like std::uint16_t: iota_view::size() deduced different return types in different branches. This is a libc++
+    // bug, not a problem in our library code. It is tracked in https://github.com/llvm/llvm-project/issues/67551
+    // and was fixed by https://github.com/llvm/llvm-project/pull/67819, which first shipped in libc++ 18.1.0
+    // (demo: https://godbolt.org/z/fjbo87MbK).
+    //
+    // AppleClang has had the fix since Xcode 16.3 (LLVM 19), so macOS CI runs this test. Today the guard only
+    // matters for the Clang 17 + libc++ CI job. Remove it once libc++ 17 is no longer supported.
 #if !defined(_LIBCPP_VERSION) || _LIBCPP_VERSION >= 180100
     // Large n (check for overflows)
     auto large = biv::indices(std::numeric_limits<std::uint16_t>::max());
